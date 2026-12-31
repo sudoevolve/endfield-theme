@@ -1,0 +1,55 @@
+--- a/aino.hpp
++++ b/aino.hpp
+@@ -974,6 +974,31 @@
+ };
+ 
+ // =============================================================================
++//  可插拔默认主题 —— 供 *-theme.hpp 主题头接入
++//  主题头在包含时调用 set_default_theme_provider(&provider)，之后 Window 构造
++//  会用 provider(false) 作为初始主题，而不再写死 Theme::light()。没有注册时
++//  行为与官方版本完全一致。约定：主题文件统一命名 <name>-theme.hpp，放在
++//  aino.hpp 同目录，包含它即可替换默认主题（见 endfield-theme.hpp）。
++// =============================================================================
++/**
++ * @brief 默认主题提供者：dark=false 返回亮色主题，dark=true 返回深色主题。
++ */
++using DefaultThemeProvider = Theme (*)(bool dark);
++/**
++ * @brief 取得进程内唯一的默认主题提供者（未注册时为空指针）。
++ */
++inline DefaultThemeProvider& default_theme_provider() {
++    static DefaultThemeProvider provider = nullptr;   // inline 函数的静态局部变量全进程共享
++    return provider;
++}
++/**
++ * @brief 注册默认主题提供者；传 nullptr 恢复内置 macOS 主题。
++ */
++inline void set_default_theme_provider(DefaultThemeProvider provider) {
++    default_theme_provider() = provider;
++}
++
++// =============================================================================
+ //  三、Style —— 组件修饰器（可选参数），链式调用
+ //    每种组件会读取它关心的字段；未被设置的字段（Color::none / 负数值）
+ //    表示"沿用主题默认"。
+@@ -11637,7 +11662,8 @@
+     if (st.bg.is_none() && (bv == Style::Default || bv == Style::Destructive)) {
+         const Color tone = (bv == Style::Destructive) ? th.red : th.tint;
+         sk.base = tone; sk.base.a = 38;
+-        sk.fg = tone;
++        // 浅色强调色（如终末地的信号黄）直接当字会看不清：自动压深成同色系的深字
++        sk.fg = tone.luminance() > 0.5f ? tone.darken(0.58f) : tone;
+     }
+     if (sk.base.a > 0) fill_rect(box, sk.base, rad);
+     if (sk.border_w > 0.0f && !sk.border.is_none())
+@@ -16690,7 +16716,9 @@
+     else if (cfg.anim_fps != 0.0f)
+         set_anim_fps(cfg.anim_fps);
+     impl->cfg.font_path = detail::resolve_font_path(cfg.font_path);
+-    impl->theme = Theme::light();
++    // 初始主题：有主题头注册了默认主题提供者（如 endfield-theme.hpp）就用它，
++    // 否则仍是内置的 macOS 浅色主题。
++    impl->theme = default_theme_provider() ? default_theme_provider()(false) : Theme::light();
+     // 字体家族名先进主题，再交给后端建文本渲染器 —— 渲染器和主题必须用同一个
+     // 名字，否则"量出来的宽度"和"画出来的字形"会来自两套字体。
+     if (!cfg.font_family.empty())      impl->theme.font_family = cfg.font_family;

@@ -1,0 +1,9 @@
+build/
+*.obj
+*.pdb
+*.ilk
+*.exe
+*.res
+__pycache__/
+*.pyc
+scratch/
