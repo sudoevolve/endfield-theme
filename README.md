@@ -28,6 +28,7 @@ int main() {
 - **亮 / 暗切换**：`endfield::apply(window, dark)`；色板用 `endfield::palette(ui.theme())` 取。
 - **主题文件约定**：主题统一命名 `<name>-theme.hpp`，放在 `aino.hpp` 同目录。主题头在包含时调用 `aino::set_default_theme_provider()` 注册自己；同时包含多个时后包含的生效。不包含任何主题头时，`aino.hpp` 的行为与官方 0.5.8 完全一致。
 - **对 aino.hpp 的改动**：仅 3 处（见 `patches/aino-0.5.8-theme-hooks.diff`），已作为上游 PR 提交：[sudoevolve/aino#10](https://github.com/sudoevolve/aino/pull/10)（默认主题提供者）、[sudoevolve/aino#11](https://github.com/sudoevolve/aino/pull/11)（浅色强调色文字对比度）。合并后可直接换用官方 `aino.hpp`；在此之前请使用本仓库随附的副本。
+- **写新主题**：看 [`THEME.md`](THEME.md) —— 主题包约定、最小可编译模板、`Theme` 字段速查、实践要点与验证清单。
 
 ## 内容
 
