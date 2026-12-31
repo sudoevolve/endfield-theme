@@ -2,8 +2,8 @@
 """endfield-theme 的 MSVC 构建脚本（纯 Python，不依赖 CMake）。
 
 用法：
-    python build.py                         # 编译 demo.cpp -> EndfieldThemeDemo.exe
-    python build.py scratch_smoke.cpp Smoke.exe
+    python build.py                         # 编译 demo.cpp -> EndfieldThemeDemo.exe（GUI 子系统，无控制台黑窗）
+    python build.py scratch/test.cpp T.exe --console   # 调试程序：保留控制台便于看输出
 """
 import glob
 import os
@@ -108,8 +108,10 @@ def compile_resource(rc_file, res_file, env):
 
 
 def main():
-    src = sys.argv[1] if len(sys.argv) > 1 else "demo.cpp"
-    out = sys.argv[2] if len(sys.argv) > 2 else "EndfieldThemeDemo.exe"
+    console = "--console" in sys.argv          # 加 --console 才按控制台程序编译
+    args = [a for a in sys.argv[1:] if a != "--console"]
+    src = args[0] if len(args) > 0 else "demo.cpp"
+    out = args[1] if len(args) > 1 else "EndfieldThemeDemo.exe"
     env = msvc_env()
     obj_dir = os.path.join(HERE, "build")
     os.makedirs(obj_dir, exist_ok=True)
@@ -122,6 +124,9 @@ def main():
         os.path.join(HERE, src),
     ]
     cmd += ["user32.lib", "gdi32.lib", "ole32.lib", "windowscodecs.lib"]
+    if not console:
+        # GUI 子系统：双击或命令行启动都不弹控制台黑窗；入口仍用普通 main()
+        cmd += ["/link", "/SUBSYSTEM:WINDOWS", "/ENTRY:mainCRTStartup"]
     print("[build] 正在编译", src, "->", out)
     proc = subprocess.run(cmd, cwd=HERE, env=env)
     if proc.returncode != 0:
